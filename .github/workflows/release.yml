@@ -1,0 +1,43 @@
+name: リリース
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: GitHub Releasesへの公開
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # リリースの作成に必要な書き込み権限は、このjobだけに与える
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension-zip
+          path: release
+
+      - name: タグとmanifestのバージョンを照合
+        run: scripts/check-release-version.sh "$TAG" release/listflow-*-chrome.zip
+
+      - name: リリースを作成してZIPを添付
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$TAG" release/listflow-*-chrome.zip
+          --verify-tag
+          --title "ListFlow $TAG"
+          --notes "変更内容は [CHANGELOG.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md) を参照してください。"

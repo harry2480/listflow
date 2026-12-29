@@ -1,25 +1,20 @@
 node_modules/
-node_modules
 .DS_Store
-dist/
-.next/
 .env
-.env.local
-.env.*.local
+.env.*
 *.tsbuildinfo
-.turbo/
+
+# WXT
+.wxt/
+.output/
+
+# テスト
 coverage/
-.vercel/
-.terraform/
 playwright-report/
 test-results/
-looper/output/
+
+# エディタ・エージェント
+.vscode/settings.json
 .playwright-mcp/
 settings.local.json
-
-# Supabase local
-supabase/.temp/
-supabase/.branches/
-
-.vscode/settings.json
-.vercel
+looper/output/

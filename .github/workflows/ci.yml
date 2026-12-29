@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: ["**"]
   pull_request:
-    branches: ['**']
+    branches: ["**"]
+  # タグを作らずに、ZIPの生成までを手動で確かめる
+  workflow_dispatch:
+  # リリース時に、同じ検証とZIPの生成を release.yml から呼び出す
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,29 +18,10 @@ jobs:
     name: 検証
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: starter_templete
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d starter_templete"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/starter_templete?schema=public
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/starter_templete?schema=public
     steps:
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
-        with:
-          version: 10.18.1
 
       - uses: actions/setup-node@v7
         with:
@@ -44,22 +29,52 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter webapp exec prisma migrate deploy
       - run: pnpm verify
-      - run: pnpm build
+
+  build:
+    name: ビルド・E2Eテスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --no-shell chromium
+      # 利用者と同じく、配布用ZIPを展開したものを読み込んで確かめる
+      - run: pnpm zip
+      - run: unzip -q .output/listflow-*-chrome.zip -d extension
+      - run: pnpm test:e2e
+        env:
+          LISTFLOW_EXTENSION: ${{ github.workspace }}/extension
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension-zip
+          path: .output/listflow-*-chrome.zip
+          if-no-files-found: error
+          # .output は隠しディレクトリなので、指定しないと無視される
+          include-hidden-files: true
 
   ci-status:
     name: CI ステータス確認
     if: always()
-    needs: [verify]
+    needs: [verify, build]
     runs-on: ubuntu-latest
     steps:
-      - name: 検証の成功を確認
+      - name: すべてのjobの成功を確認
         env:
           VERIFY_RESULT: ${{ needs.verify.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          if [ "$VERIFY_RESULT" != "success" ]; then
-            echo "CI検証結果: $VERIFY_RESULT"
+          if [ "$VERIFY_RESULT" != "success" ] || [ "$BUILD_RESULT" != "success" ]; then
+            echo "検証: $VERIFY_RESULT / ビルド・E2E: $BUILD_RESULT"
             exit 1
           fi
           echo "CI検証に成功しました"

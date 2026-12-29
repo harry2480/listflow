@@ -2,7 +2,7 @@
 
 - 対象Issue: [listflow#8](https://github.com/harry2480/listflow/issues/8)
 - 調査日: 2026-12-29（以下のURLの確認日もすべて同日）
-- 状態: ユーザーの承認待ち
+- 状態: 承認済み（6章の案Aを採用。経緯は listflow#8 を参照）
 
 ## 1. 結論
 
@@ -238,3 +238,32 @@ React版と同じファイルに、CodeMirror系のエディタ操作と、`mark
 - [R8] [Chromiumのinsert_commands.cc](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/editing/commands/insert_commands.cc)
 - [R9] [UI Events（W3C）](https://w3c.github.io/uievents/)
 - [R10] [IME-safe enter-to-submit（Chrome for Developers）](https://developer.chrome.com/docs/modern-web-guidance/guides/forms/ime-safe-enter-submit)
+
+## 10. 最低対応Chromiumバージョンと依存ライブラリ
+
+### 最低対応バージョン: Chromium 120
+
+manifestの `minimum_chrome_version` とビルドの出力対象（`wxt.config.ts`）の両方に設定している。
+
+| 根拠 | 内容 |
+|---|---|
+| 技術的な下限 | Manifest V3に必要なのはChrome 88以降。ListFlowが使うブラウザAPIは `execCommand`、キーボード・compositionイベント、`<textarea>` の選択範囲だけで、いずれもこれより古くからある |
+| 実際に確かめた下限 | Chrome for Testing 120.0.6099.109で、Manifest V3の拡張機能がContent Scriptを `document_start` で実行でき、E2Eテストもすべて成功することを確認した（2026-12-29） |
+| 120に決めた理由 | 2023年12月の公開から約3年たっており、これより古い版を使う利用者は少ないと見込まれる。確かめていない版を対応とは書けないため、確認した版を下限とする |
+
+### 依存ライブラリ
+
+- 実行時の依存ライブラリはない。`package.json` には開発用の依存だけを置く。
+- バージョンは範囲指定を使わず完全に固定し、`pnpm-lock.yaml` も管理する。更新はDependabotのPRで行う。
+- 主なものは、WXT 0.21.5、TypeScript 7.1.2、Vitest 5.1.2、Biome 2.6.12（2026-12-29時点の最新版）。
+
+## 11. 実装時に分かったこと
+
+2026-12-29に、Chromium 159とローカルのfixtureで確認した。
+
+- 改行を含む `execCommand('insertText')` は、行ごとの複数の `input` イベントになる。ただし、どのイベントも編集がすべて終わった後に届くため、ページ側が途中の内容を見ることはない。`inputType` は改行の部分も `insertText` である。
+- 改行を含む編集も、1回のUndoで元に戻り、Redoで再適用される。直前に入力した文字とは別に取り消される（4章の残存リスクの1つを解消）。
+- Content Scriptから実行しても、同じように動作する（4章の残存リスクの1つを解消）。
+- Undoの直後は、置き換えのために選択した範囲が選択されたまま残る。そのまま文字を打つと本文が上書きされるため、ListFlowの編集がUndoされたときは、編集前の選択範囲に戻す。
+
+残存リスク: 従来型の処理が、`input` イベントのうち何を改行とみなすかは確認できていない。fixtureでは `inputType` が `insertLineBreak` のときと仮定した。もし文字数や直前の文字だけで判定している場合は、ListFlowの編集やそのUndoを改行と誤認し、記号を余分に補う可能性がある。実際の画面で、複数行の階層変更とUndoを確かめる必要がある。
