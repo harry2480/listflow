@@ -53,6 +53,17 @@ describe.each(['#legacy', '#react'])('%s での操作', (selector) => {
 		expect(onPageKeydown).not.toHaveBeenCalled();
 	});
 
+	it('TabとShift + Tabで階層を変え、ページ側に届けない', () => {
+		const editor = focus(selector, '1. a\n- b\n- c');
+		editor.setSelectionRange(5, 12);
+		expect(press(editor, 'Tab')).toBe(false);
+		expect(editor.value).toBe('1. a\n   - b\n   - c');
+		expect(press(editor, 'Tab', { shiftKey: true })).toBe(false);
+		expect(editor.value).toBe('1. a\n- b\n- c');
+		expect([editor.selectionStart, editor.selectionEnd]).toEqual([5, 12]);
+		expect(onPageKeydown).not.toHaveBeenCalled();
+	});
+
 	it('Enterで文章の途中を分割する', () => {
 		const editor = focus(selector, '+ ab', 3);
 		press(editor, 'Enter');
@@ -91,8 +102,16 @@ describe('上書きしない操作', () => {
 		(init) => {
 			expectUntouched(focus('#legacy', '+ a'), 'Enter', init);
 			expectUntouched(focus('#legacy', '+ '), 'Backspace', init);
+			if (!init.shiftKey) expectUntouched(focus('#legacy', '- a\n- b'), 'Tab', init);
 		},
 	);
+
+	it('階層を変えられない場合のTabは、フォーカス移動に任せる', () => {
+		expectUntouched(focus('#legacy', '- a'), 'Tab');
+		expectUntouched(focus('#legacy', '- a'), 'Tab', { shiftKey: true });
+		expectUntouched(focus('#legacy', '文章'), 'Tab');
+		expectUntouched(focus('#plain', '- a\n- b'), 'Tab');
+	});
 
 	it('入力候補の表示中', () => {
 		const editor = focus('#legacy', '+ @a');

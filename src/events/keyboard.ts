@@ -28,7 +28,9 @@ export function startKeyboardAssist(target: Window, signal: AbortSignal): void {
 }
 
 function operationFor(event: KeyboardEvent): EditOperation | null {
-	if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null;
+	if (event.ctrlKey || event.metaKey || event.altKey) return null;
+	if (event.key === 'Tab') return event.shiftKey ? 'outdent' : 'indent';
+	if (event.shiftKey) return null;
 	if (event.key === 'Enter') return 'enter';
 	if (event.key === 'Backspace') return 'backspace';
 	return null;

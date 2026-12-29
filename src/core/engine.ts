@@ -1,5 +1,6 @@
 import { backspace } from './backspace';
 import { enter } from './enter';
+import { indent, outdent } from './move';
 import type { EditOperation, EditorState, EditResult } from './types';
 
 /** 操作に対する編集結果を計算する。担当外の操作や安全に解釈できない入力では null を返す */
@@ -11,7 +12,9 @@ export function edit(state: EditorState, operation: EditOperation): EditResult {
 			return enter(state);
 		case 'backspace':
 			return backspace(state);
-		default:
-			return null;
+		case 'indent':
+			return indent(state);
+		case 'outdent':
+			return outdent(state);
 	}
 }
