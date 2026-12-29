@@ -36,7 +36,9 @@ export class LineEdit {
 		for (const [index, line] of this.document.lines.entries()) {
 			const shift = this.shifts.get(index) ?? 0;
 			const head = this.heads.get(index);
-			if ((shift === 0 && !head) || line.text === '' || line.kind === 'blank') {
+			// 字下げのない継続行は、動かさなくても項目に属し続ける
+			const isFixed = line.text === '' || line.kind === 'blank' || (line.lazy && line.indent === 0);
+			if ((shift === 0 && !head) || isFixed) {
 				texts.push(line.text);
 				continue;
 			}
