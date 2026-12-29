@@ -43,6 +43,10 @@ afterEach(() => {
 
 describe.each(['#legacy', '#react'])('%s での操作', (selector) => {
 	it.each([
+		['Enter', '- [ ] ああ', '- [ ] ああ\n- [ ] '],
+		['Enter', '* a', '* a\n* '],
+		['Enter', '1. a', '1. a\n2. '],
+		['Enter', '- ', ''],
 		['Enter', '+ [x] a', '+ [x] a\n+ [ ] '],
 		['Enter', '+ a\n+ ', '+ a\n'],
 		['Enter', '- a\n  - ', '- a\n- '],
@@ -73,10 +77,8 @@ describe.each(['#legacy', '#react'])('%s での操作', (selector) => {
 	});
 
 	it.each([
-		['Enter', '- a'],
-		['Enter', '* [ ] a'],
-		['Enter', '1. a'],
-		['Enter', '- '],
+		['Enter', '1) a'],
+		['Enter', '```\n- a'],
 		['Enter', '文章'],
 		['Backspace', '- a'],
 		['a', '+ a'],

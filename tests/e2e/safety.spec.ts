@@ -22,20 +22,20 @@ for (const kind of KINDS) {
 
 		test('変換中と変換確定時のキー操作で動作せず、確定後のEnterで動作する', async ({ page }) => {
 			const editor = new Editor(page, `#${kind}`);
-			await editor.set('- a\n+ |');
+			await editor.set('- a\n- [ ] |');
 			const session = await page.context().newCDPSession(page);
 
 			await compose(session, 'にほんご');
 			for (const key of ['Enter', 'Tab', 'Backspace']) await pressInIme(session, key);
-			expect(await editor.read()).toBe('- a\n+ にほんご|');
+			expect(await editor.read()).toBe('- a\n- [ ] にほんご|');
 			expect(await takeKeys(page)).toEqual(['Enter', 'Tab', 'Backspace']);
 
 			await compose(session, '日本語');
 			await pressInIme(session, 'Enter');
 			await session.send('Input.insertText', { text: '日本語' });
-			expect(await editor.read()).toBe('- a\n+ 日本語|');
+			expect(await editor.read()).toBe('- a\n- [ ] 日本語|');
 
-			expect(await editor.press('Enter')).toBe('- a\n+ 日本語\n+ |');
+			expect(await editor.press('Enter')).toBe('- a\n- [ ] 日本語\n- [ ] |');
 		});
 	});
 }
@@ -43,7 +43,8 @@ for (const kind of KINDS) {
 for (const kind of KINDS) {
 	test.describe(`E2E-05 UndoとRedo（${kind}）`, () => {
 		const cases: [name: string, before: string, key: string, after: string][] = [
-			['+ の継続', '+ a|', 'Enter', '+ a\n+ |'],
+			['チェックボックスの継続', '- [ ] a|', 'Enter', '- [ ] a\n- [ ] |'],
+			['番号の継続と再採番', '9. a|\n10. b', 'Enter', '9. a\n10. |\n11. b'],
 			['空項目の階層解除と再採番', '1. a\n   - |\n2. b', 'Enter', '1. a\n2. |\n3. b'],
 			[
 				'複数行の階層変更と再採番',
@@ -105,10 +106,7 @@ for (const kind of KINDS) {
 	test.describe(`E2E-06 標準機能との共存（${kind}）`, () => {
 		/** 標準が担当する操作。拡張機能がないときと同じ結果になる */
 		const standard: [name: string, before: string, key: string, after: string][] = [
-			['- の継続', '- a|', 'Enter', '- a\n- |'],
-			['* の分割', '* [x] a|b', 'Enter', '* [x] a\n* [ ] |b'],
-			['番号の継続と再採番', '1. a|\n2. b', 'Enter', '1. a\n2. |\n3. b'],
-			['最上位の空項目の終了', '- a\n- |', 'Enter', '- a\n|'],
+			['文章のEnter', '文章|', 'Enter', '文章\n|'],
 			['コードブロック内のEnter', '```\n+ a|\n```', 'Enter', '```\n+ a\n|\n```'],
 			['リスト以外を選択したTab', '⟦文章\n文章⟧', 'Tab', '⟦  文章\n  文章⟧'],
 			['文章のBackspace', '- ab|', 'Backspace', '- a|'],
@@ -134,7 +132,11 @@ for (const kind of KINDS) {
 
 		/** ListFlowが担当する操作。キー操作はページ側に届かず、標準の処理は動かない */
 		const assisted: [name: string, before: string, key: string, after: string][] = [
+			['- の継続', '- a|', 'Enter', '- a\n- |'],
+			['* の分割', '* [x] a|b', 'Enter', '* [x] a\n* [ ] |b'],
 			['+ の継続', '+ a|', 'Enter', '+ a\n+ |'],
+			['番号の継続と再採番', '1. a|\n2. b', 'Enter', '1. a\n2. |\n3. b'],
+			['最上位の空項目の終了', '- a\n- |', 'Enter', '- a\n|'],
 			['空の子項目の階層解除', '- a\n  - b\n    - |', 'Enter', '- a\n  - b\n  - |'],
 			['範囲選択中のTab', '1. a\n- b⟦c⟧', 'Tab', '1. a\n   - b⟦c⟧'],
 			['空項目のBackspace', '- [ ] |', 'Backspace', '|'],

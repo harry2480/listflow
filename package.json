@@ -1,7 +1,7 @@
 {
 	"name": "listflow",
 	"version": "1.0.0",
-	"description": "GitHubのMarkdown入力欄に、標準にないリスト編集操作を補うブラウザ拡張機能",
+	"description": "GitHubのMarkdown入力欄で、リストの継続と階層の編集をスムーズにするブラウザ拡張機能",
 	"license": "MIT",
 	"private": true,
 	"type": "module",

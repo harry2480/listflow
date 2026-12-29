@@ -1,6 +1,6 @@
 # ListFlow 開発ガイド
 
-GitHubのMarkdown入力欄に、標準にないリスト編集操作だけを補うChromium向け拡張機能（Manifest V3、WXT + TypeScript）。
+GitHubのMarkdown入力欄で、リストの継続と階層の編集だけを扱うChromium向け拡張機能（Manifest V3、WXT + TypeScript）。
 
 仕様は [docs/要件定義.md](docs/要件定義.md)、GitHub標準の挙動は [docs/investigation.md](docs/investigation.md) を正とする。
 
