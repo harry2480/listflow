@@ -37,6 +37,7 @@ GitHubのMarkdown入力欄に、標準にないリスト編集操作だけを補
 - GitHub固有の処理は `src/adapters/` に置き、不安定なCSSクラスへの依存を最小にする
 - 実行時の依存ライブラリ、ブラウザ権限、対象ドメインを増やさない
 - 入力内容を保存、送信、ログ出力しない
+- アイコンを変えるときは `docs/images/icon.svg` を直し、`public/icon/` のPNGを書き出し直す
 - ファイル名はkebab-case。`index.ts` での再エクスポートはしない
 
 ## コマンド

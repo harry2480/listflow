@@ -1,4 +1,4 @@
-# ListFlow
+# <img src="docs/images/icon.svg" alt="" width="32" height="32"> ListFlow
 
 GitHubのMarkdown入力欄に、標準にないリスト編集の操作だけを補うブラウザ拡張機能です。
 

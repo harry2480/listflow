@@ -23,6 +23,12 @@ test('manifestの権限と対象ドメインが、許可した内容から増え
 	});
 });
 
+test('manifestが参照するアイコンが、すべてのサイズで含まれている', () => {
+	const { icons } = JSON.parse(readFileSync(join(EXTENSION, 'manifest.json'), 'utf8'));
+	expect(Object.keys(icons)).toEqual(['16', '32', '48', '128']);
+	for (const path of Object.values<string>(icons)) expect(files).toContain(join(EXTENSION, path));
+});
+
 test('動的なコード実行、リモートコード、通信、永続化のAPIを含まない', () => {
 	const scripts = files.filter((file) => /\.(?:m?js|html)$/.test(file));
 	expect(scripts).toEqual([join(EXTENSION, 'content-scripts/content.js')]);
