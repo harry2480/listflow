@@ -5,6 +5,10 @@ on:
     branches: ["**"]
   pull_request:
     branches: ["**"]
+  # タグを作らずに、ZIPの生成までを手動で確かめる
+  workflow_dispatch:
+  # リリース時に、同じ検証とZIPの生成を release.yml から呼び出す
+  workflow_call:
 
 permissions:
   contents: read
@@ -26,10 +30,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
-      - run: pnpm build
 
-  e2e:
-    name: E2Eテスト
+  build:
+    name: ビルド・E2Eテスト
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -44,22 +47,32 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --no-shell chromium
-      - run: pnpm build
+      # 利用者と同じく、配布用ZIPを展開したものを読み込んで確かめる
+      - run: pnpm zip
+      - run: unzip -q .output/listflow-*-chrome.zip -d extension
       - run: pnpm test:e2e
+        env:
+          LISTFLOW_EXTENSION: ${{ github.workspace }}/extension
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension-zip
+          path: .output/listflow-*-chrome.zip
+          if-no-files-found: error
 
   ci-status:
     name: CI ステータス確認
     if: always()
-    needs: [verify, e2e]
+    needs: [verify, build]
     runs-on: ubuntu-latest
     steps:
       - name: すべてのjobの成功を確認
         env:
           VERIFY_RESULT: ${{ needs.verify.result }}
-          E2E_RESULT: ${{ needs.e2e.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          if [ "$VERIFY_RESULT" != "success" ] || [ "$E2E_RESULT" != "success" ]; then
-            echo "検証: $VERIFY_RESULT / E2E: $E2E_RESULT"
+          if [ "$VERIFY_RESULT" != "success" ] || [ "$BUILD_RESULT" != "success" ]; then
+            echo "検証: $VERIFY_RESULT / ビルド・E2E: $BUILD_RESULT"
             exit 1
           fi
           echo "CI検証に成功しました"
