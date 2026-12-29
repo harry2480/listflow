@@ -59,6 +59,8 @@ jobs:
           name: extension-zip
           path: .output/listflow-*-chrome.zip
           if-no-files-found: error
+          # .output は隠しディレクトリなので、指定しないと無視される
+          include-hidden-files: true
 
   ci-status:
     name: CI ステータス確認
