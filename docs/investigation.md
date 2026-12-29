@@ -248,7 +248,7 @@ manifestの `minimum_chrome_version` とビルドの出力対象（`wxt.config.t
 | 根拠 | 内容 |
 |---|---|
 | 技術的な下限 | Manifest V3に必要なのはChrome 88以降。ListFlowが使うブラウザAPIは `execCommand`、キーボード・compositionイベント、`<textarea>` の選択範囲だけで、いずれもこれより古くからある |
-| 実際に確かめた下限 | Chrome for Testing 120.0.6099.109で、Manifest V3の拡張機能がContent Scriptを `document_start` で実行できることを確認した（2026-12-29） |
+| 実際に確かめた下限 | Chrome for Testing 120.0.6099.109で、Manifest V3の拡張機能がContent Scriptを `document_start` で実行でき、E2Eテストもすべて成功することを確認した（2026-12-29） |
 | 120に決めた理由 | 2023年12月の公開から約3年たっており、これより古い版を使う利用者は少ないと見込まれる。確かめていない版を対応とは書けないため、確認した版を下限とする |
 
 ### 依存ライブラリ

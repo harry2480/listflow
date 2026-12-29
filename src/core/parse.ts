@@ -43,7 +43,7 @@ export interface ListItem {
  * - `code`: コードブロック（フェンスの行を含む）
  * - `other`: 見出し、引用、HTML、水平線など
  */
-export type LineKind = 'item' | 'text' | 'blank' | 'code' | 'other';
+type LineKind = 'item' | 'text' | 'blank' | 'code' | 'other';
 
 export interface Line {
 	readonly text: string;
