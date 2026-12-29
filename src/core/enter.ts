@@ -2,24 +2,27 @@ import { type CaretItem, itemAtCaret } from './caret';
 import { clearMarker } from './clear-marker';
 import { outdentEmptyItem } from './move';
 import { parse } from './parse';
+import { renumberInserted } from './renumber';
 import { keepsStructure } from './structure';
 import type { EditorState, EditResult } from './types';
 
-/** Enterのうち、GitHub標準にない操作だけを処理する。`-`、`*`、番号の継続・分割・終了は標準に任せる */
+/**
+ * リスト項目のEnterによる継続・分割・終了と、階層の解除を計算する。
+ * GitHub標準にも継続の機能があるが、動かない画面があるため、記号の種類によらずListFlowが処理する。
+ */
 export function enter(state: EditorState): EditResult {
 	const target = itemAtCaret(state);
 	if (!target) return null;
 	const { item, column } = target;
 	if (column < item.bodyStart || item.padding === '') return null;
 
-	// 標準では最上位まで一度に解除されるため、ネストされた空の項目は記号の種類によらず処理する
-	if (item.isEmpty && item.parent) return outdentEmptyItem(state, target);
-	if (item.type !== '+') return null;
-	if (item.isEmpty) return clearMarker(state, target);
+	if (item.isEmpty) {
+		return item.parent ? outdentEmptyItem(state, target) : clearMarker(state, target);
+	}
 	return splitItem(state, target);
 }
 
-/** カーソル位置で項目を分け、後半を同じ階層の新しい項目にする */
+/** カーソル位置で項目を分け、後半を同じ階層の新しい項目にする。番号付きリストは続きを振り直す */
 function splitItem(state: EditorState, { document, line, item }: CaretItem): EditResult {
 	const caret = state.selectionStart;
 	const prefix =
@@ -34,5 +37,5 @@ function splitItem(state: EditorState, { document, line, item }: CaretItem): Edi
 	});
 	if (!isSafe) return null;
 	const position = caret + 1 + prefix.length;
-	return { text, selectionStart: position, selectionEnd: position };
+	return renumberInserted(item, { text, selectionStart: position, selectionEnd: position });
 }

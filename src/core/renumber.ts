@@ -1,7 +1,7 @@
 import { LineEdit } from './line-edit';
 import { type ListItem, type ParsedDocument, parse } from './parse';
 import { keepsStructure } from './structure';
-import type { EditorState } from './types';
+import type { EditorState, EditResult } from './types';
 
 /** CommonMarkで認識される番号の上限（9桁） */
 const MAX_NUMBER = 999_999_999;
@@ -35,7 +35,7 @@ export function renumber(
 	for (const list of affectedLists(before, document, { moved, adopted })) {
 		const first = list[0] as ListItem;
 		const style = styleOf(list, moved, originals);
-		if (style === 'irregular' || list.some((item) => /^0\d/.test(item.marker))) continue;
+		if (style === 'irregular' || list.some(hasLeadingZero)) continue;
 
 		const isNew = moved.has(first.line) || adopted.has(first.line);
 		const start = isNew ? 1 : (originals.get(first.line)?.list[0]?.number ?? 1);
@@ -51,6 +51,31 @@ export function renumber(
 
 	const result = edit.apply(state);
 	return result && keepsStructure(document, parse(result.text)) ? result : state;
+}
+
+/**
+ * 項目の直後に挿入した同じ記号の項目に、続きの番号を付ける。
+ * 連番のリストは後ろの項目も振り直し、同じ番号を並べるリストはそのままにする。それ以外では、挿入した項目だけに番号を付ける。
+ *
+ * @param source 挿入する前の文書での、直前の項目
+ */
+export function renumberInserted(source: ListItem, state: EditorState): EditResult {
+	const style = styleOfList(source.list);
+	if (source.number === null || style === 'repeated') return state;
+
+	const document = parse(state.text);
+	const inserted = document.items.find(({ line }) => line === source.line + 1);
+	if (!inserted) return null;
+	const isSequential = style === 'sequential' && !source.list.some(hasLeadingZero);
+	const targets = isSequential ? inserted.list.slice(inserted.list.indexOf(inserted)) : [inserted];
+	if (source.number + targets.length > MAX_NUMBER) return null;
+
+	const edit = new LineEdit(document);
+	for (const [index, item] of targets.entries()) {
+		edit.replaceMarker(item, `${source.number + 1 + index}${item.type}`);
+	}
+	const result = edit.apply(state);
+	return result && keepsStructure(document, parse(result.text)) ? result : null;
 }
 
 /** 動いた項目が入ったリストと、動いた項目が抜けたリストを返す */
@@ -71,6 +96,18 @@ function affectedLists(
 	return lists;
 }
 
+function styleOfList(list: readonly ListItem[]): Style {
+	const start = list[0]?.number ?? 0;
+	if (list.every(({ number }, index) => number === start + index)) return 'sequential';
+	if (list.every(({ number }) => number === start)) return 'repeated';
+	return 'irregular';
+}
+
+/** `01.` のように、0で始まる2桁以上の番号か */
+function hasLeadingZero(item: ListItem): boolean {
+	return /^0\d/.test(item.marker);
+}
+
 /** 動いていない項目の、編集前の番号の付け方を調べる */
 function styleOf(
 	list: readonly ListItem[],
@@ -83,12 +120,7 @@ function styleOf(
 		if (original && !moved.has(item.line) && original.list.length > 1) sources.add(original.list);
 	}
 	const styles = new Set<Style>();
-	for (const source of sources) {
-		const start = source[0]?.number ?? 0;
-		if (source.every(({ number }, index) => number === start + index)) styles.add('sequential');
-		else if (source.every(({ number }) => number === start)) styles.add('repeated');
-		else styles.add('irregular');
-	}
+	for (const source of sources) styles.add(styleOfList(source));
 	// 書き方の違うリストが合わさった場合は、どちらに合わせるか決められない
 	if (styles.size > 1) return 'irregular';
 	return [...styles][0] ?? 'sequential';

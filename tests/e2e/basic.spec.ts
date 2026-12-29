@@ -4,9 +4,11 @@ import { Editor, expect, takeKeys, test } from './extension';
 for (const kind of ['legacy', 'react'] as const) {
 	test.describe(`E2E-01 対象欄での基本動作（${kind}）`, () => {
 		const cases: [name: string, before: string, keys: string[], after: string][] = [
-			['Enterで継続する', '+ [x] a|', ['Enter'], '+ [x] a\n+ [ ] |'],
-			['Enterで分割する', '+ タスクA|タスクB', ['Enter'], '+ タスクA\n+ |タスクB'],
-			['空の項目のEnterで終了する', '+ a\n+ |', ['Enter'], '+ a\n|'],
+			['Enterで継続する', '- [ ] ああ|', ['Enter'], '- [ ] ああ\n- [ ] |'],
+			['+ をEnterで継続する', '+ [x] a|', ['Enter'], '+ [x] a\n+ [ ] |'],
+			['番号をEnterで継続する', '1. a|\n2. b\n文章', ['Enter'], '1. a\n2. |\n3. b\n文章'],
+			['Enterで分割する', '- タスクA|タスクB', ['Enter'], '- タスクA\n- |タスクB'],
+			['空の項目のEnterで終了する', '- a\n- |', ['Enter'], '- a\n|'],
 			['空の子項目のEnterで1階層戻る', '- a\n  - b\n  - |', ['Enter'], '- a\n  - b\n- |'],
 			['Backspaceで記号を消す', '- a\n- [ ] |', ['Backspace'], '- a\n|'],
 			['Tabで深くする', '1. a\n2. b|\n3. c', ['Tab'], '1. a\n   1. b|\n2. c'],
