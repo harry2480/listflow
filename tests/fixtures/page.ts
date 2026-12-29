@@ -9,14 +9,11 @@ function standardBehavior() {
 
 	const w = window as unknown as {
 		keys: string[];
-		inputs: string[];
 		show(html: string): void;
 	};
-	/** ページ側に届いたキー操作と入力イベントの記録 */
+	/** ページ側に届いたキー操作の記録 */
 	w.keys = [];
-	w.inputs = [];
 	window.addEventListener('keydown', (event) => w.keys.push(event.key), true);
-	document.addEventListener('input', (event) => w.inputs.push((event as InputEvent).inputType));
 
 	const lineStart = (text: string, position: number) => text.lastIndexOf('\n', position - 1) + 1;
 	const lineEnd = (text: string, position: number) => {
@@ -71,9 +68,11 @@ function standardBehavior() {
 		textarea.setSelectionRange(start, start + text.length);
 	};
 
-	/** 従来型: 改行が入った後の input イベントで記号を補う */
+	/**
+	 * 従来型: 改行が入った後の input イベントで記号を補う。
+	 * 改行を見分ける条件は調査で確認できていないため、`inputType` で判定すると仮定している。
+	 */
 	const attachLegacy = (textarea: HTMLTextAreaElement) => {
-		let previous = textarea.value;
 		let shift = false;
 		let composing = false;
 		textarea.addEventListener('compositionstart', () => {
@@ -86,10 +85,9 @@ function standardBehavior() {
 			shift = event.shiftKey;
 			indentSelection(event);
 		});
-		textarea.addEventListener('input', () => {
+		textarea.addEventListener('input', (event) => {
 			const { value, selectionStart: caret } = textarea;
-			const isNewLine = value.length === previous.length + 1 && value[caret - 1] === '\n';
-			previous = value;
+			const isNewLine = (event as InputEvent).inputType === 'insertLineBreak';
 			if (!isNewLine || shift || composing) return;
 			const start = lineStart(value, caret - 1);
 			const prefix = nextPrefix(value.slice(start, caret - 1));
@@ -100,13 +98,14 @@ function standardBehavior() {
 				replace(textarea, caret, caret, prefix);
 				incrementFollowing(textarea, prefix);
 			}
-			previous = textarea.value;
 		});
 	};
 
 	/** React版: keydownで処理し、処理済みのイベントは無視する。値は再描画のたびに書き戻される */
-	const attachReact = (textarea: HTMLTextAreaElement) => {
+	const attachReact = (textarea: HTMLTextAreaElement, submit: HTMLButtonElement) => {
 		let state = textarea.value;
+		// 送信するのは要素の値ではなく、入力イベントで更新した状態
+		submit.addEventListener('click', () => fetch('/save', { method: 'POST', body: state }));
 		textarea.addEventListener('input', () => {
 			state = textarea.value;
 			queueMicrotask(() => {
@@ -141,7 +140,8 @@ function standardBehavior() {
 		const legacy = main.querySelector<HTMLTextAreaElement>('#legacy');
 		const react = main.querySelector<HTMLTextAreaElement>('#react');
 		if (legacy) attachLegacy(legacy);
-		if (react) attachReact(react);
+		const submit = main.querySelector<HTMLButtonElement>('#react-submit');
+		if (react && submit) attachReact(react, submit);
 	};
 }
 

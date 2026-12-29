@@ -16,6 +16,7 @@ export const REACT_EDITOR = `
 <fieldset>
 	<header><div role="toolbar" aria-label="Formatting tools"><button type="button">Bold</button></div></header>
 	<span><textarea id="react" aria-label="Markdown value"></textarea></span>
+	<button id="react-submit" type="button">Create</button>
 </fieldset>`;
 
 export const OUT_OF_SCOPE = `

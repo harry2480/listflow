@@ -4,7 +4,7 @@ import { PAGE_HTML } from '../fixtures/page';
 
 /** 検証する拡張機能。配布用ZIPを展開したものなど、別の場所は LISTFLOW_EXTENSION で指定する */
 const EXTENSION = resolve(process.env.LISTFLOW_EXTENSION ?? '.output/chrome-mv3');
-const URL = 'https://github.com/owner/repo/issues/new';
+export const URL = 'https://github.com/owner/repo/issues/new';
 
 export class Editor {
 	constructor(
@@ -55,8 +55,17 @@ interface Fixtures {
 	react: Editor;
 }
 
+/** `https://github.com/` への通信をローカルのfixtureに置き換え、それ以外の通信を止める */
+export async function serveFixture(context: BrowserContext): Promise<void> {
+	await context.route('**/*', (route) =>
+		route.request().url().startsWith('https://github.com/')
+			? route.fulfill({ contentType: 'text/html', body: PAGE_HTML })
+			: route.abort(),
+	);
+}
+
 /**
- * 配布用と同じビルドを読み込み、`https://github.com/` への通信をローカルのfixtureに置き換える。
+ * 配布用と同じビルドを読み込み、ローカルのfixtureを開く。
  * 対象ドメインや権限をテストのために広げず、実際のGitHubにも接続しない。
  */
 export const test = base.extend<Fixtures>({
@@ -74,11 +83,7 @@ export const test = base.extend<Fixtures>({
 				`--load-extension=${EXTENSION}`,
 			],
 		});
-		await context.route('**/*', (route) =>
-			route.request().url().startsWith('https://github.com/')
-				? route.fulfill({ contentType: 'text/html', body: PAGE_HTML })
-				: route.abort(),
-		);
+		await serveFixture(context);
 		await use(context);
 		await context.close();
 	},
