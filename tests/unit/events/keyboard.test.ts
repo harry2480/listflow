@@ -45,6 +45,7 @@ describe.each(['#legacy', '#react'])('%s での操作', (selector) => {
 	it.each([
 		['Enter', '+ [x] a', '+ [x] a\n+ [ ] '],
 		['Enter', '+ a\n+ ', '+ a\n'],
+		['Enter', '- a\n  - ', '- a\n- '],
 		['Backspace', '- a\n- [ ] ', '- a\n'],
 	])('%s を処理し、ページ側に届けない: %j', (key, before, after) => {
 		const editor = focus(selector, before);

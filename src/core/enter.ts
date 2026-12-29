@@ -1,5 +1,6 @@
 import { type CaretItem, itemAtCaret } from './caret';
 import { clearMarker } from './clear-marker';
+import { outdentEmptyItem } from './move';
 import { parse } from './parse';
 import { keepsStructure } from './structure';
 import type { EditorState, EditResult } from './types';
@@ -11,8 +12,10 @@ export function enter(state: EditorState): EditResult {
 	const { item, column } = target;
 	if (column < item.bodyStart || item.padding === '') return null;
 
+	// 標準では最上位まで一度に解除されるため、ネストされた空の項目は記号の種類によらず処理する
+	if (item.isEmpty && item.parent) return outdentEmptyItem(state, target);
 	if (item.type !== '+') return null;
-	if (item.isEmpty) return item.parent ? null : clearMarker(state, target);
+	if (item.isEmpty) return clearMarker(state, target);
 	return splitItem(state, target);
 }
 

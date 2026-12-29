@@ -47,6 +47,35 @@ describe('+ の最上位の空項目（UT-03）', () => {
 	});
 });
 
+describe('ネストされた空項目（UT-04）', () => {
+	it.each([
+		['- [ ] 親タスク\n  - [ ] 子タスク\n  - [ ] |', '- [ ] 親タスク\n  - [ ] 子タスク\n- [ ] |'],
+		['- a\n  - b\n    - |', '- a\n  - b\n  - |'],
+		['- a\n  - |', '- a\n- |'],
+		['- a\n  - b\n  - |\n- c', '- a\n  - b\n- |\n- c'],
+		// 記号とチェックボックスの有無は、移動先のリストに合わせる
+		['* a\n  - |', '* a\n* |'],
+		['+ a\n  1. b\n  2. |', '+ a\n  1. b\n+ |'],
+		['3. a\n   - |', '3. a\n4. |'],
+		['- [x] a\n  - |', '- [x] a\n- [ ] |'],
+		['- a\n  - [x] |', '- a\n- |'],
+		// 後ろの兄弟項目と子要素の構造を保つ
+		['- a\n  - |\n  - c', '- a\n- |\n  - c'],
+		['1. a\n   - |\n   - c\n     - d', '1. a\n2. |\n   - c\n     - d'],
+		['- a\n  1. |\n     - b', '- a\n- |\n  - b'],
+		['9. a\n   - |\n   - c', '9. a\n10. |\n    - c'],
+	])('%j', (before, after) => {
+		expect(enter(before)).toBe(after);
+	});
+
+	it('解除を繰り返すと最上位に戻り、終了は標準に任せる', () => {
+		const once = enter('- a\n  - b\n    - |') as string;
+		const twice = enter(once) as string;
+		expect(twice).toBe('- a\n  - b\n- |');
+		expect(enter(twice)).toBeNull();
+	});
+});
+
 describe('変更なし', () => {
 	it.each([
 		// GitHub標準が担当する項目（UT-02、UT-03）
