@@ -1,22 +1,25 @@
 {
-	"name": "product-starter",
+	"name": "listflow",
+	"version": "1.0.0",
+	"description": "GitHubのMarkdown入力欄に、標準にないリスト編集操作を補うブラウザ拡張機能",
+	"license": "MIT",
 	"private": true,
+	"type": "module",
 	"packageManager": "pnpm@10.18.1",
+	"engines": {
+		"node": ">=22"
+	},
 	"scripts": {
-		"dev": "pnpm --filter webapp dev",
-		"build": "pnpm --filter webapp build",
+		"dev": "wxt",
+		"build": "wxt build",
+		"zip": "wxt zip",
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
-		"typecheck": "pnpm --filter webapp typecheck",
-		"verify": "pnpm lint && pnpm --filter webapp prisma generate && pnpm typecheck && pnpm test:unit && pnpm depcruise",
-		"test:unit": "pnpm --filter webapp test:unit",
-		"test:coverage": "pnpm --filter webapp test:coverage",
-		"test:integration": "pnpm --filter webapp test:integration",
-		"depcruise": "pnpm --filter webapp depcruise",
+		"typecheck": "wxt prepare && tsc --noEmit",
+		"test:unit": "vitest run --passWithNoTests",
+		"test:coverage": "vitest run --coverage",
+		"verify": "pnpm lint && pnpm typecheck && pnpm test:unit",
 		"knip": "knip",
-		"db:seed": "pnpm --filter webapp prisma db seed",
-		"db:reset": "pnpm --filter webapp prisma migrate reset",
-		"db:migrate": "pnpm --filter webapp prisma migrate dev",
 		"merge": "bash scripts/merge-pr.sh",
 		"prepare": "simple-git-hooks"
 	},
@@ -24,24 +27,22 @@
 		"pre-commit": "pnpm lint:fix",
 		"pre-push": "pnpm verify"
 	},
-	"devDependencies": {
-		"@biomejs/biome": "^1.9",
-		"knip": "^6.58.0",
-		"simple-git-hooks": "^2.14.0",
-		"supabase": "^3.8.0",
-		"vercel": "^50.33.1"
-	},
 	"pnpm": {
 		"onlyBuiltDependencies": [
 			"@biomejs/biome",
-			"@prisma/client",
-			"@prisma/engines",
 			"esbuild",
-			"prisma",
-			"sharp",
-			"simple-git-hooks",
-			"supabase"
-		],
-		"ignoredBuiltDependencies": ["supabase"]
+			"simple-git-hooks"
+		]
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.12",
+		"@types/node": "^22.20.8",
+		"@vitest/coverage-v8": "5.1.2",
+		"jsdom": "31.3.0",
+		"knip": "6.59.0",
+		"simple-git-hooks": "2.14.0",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2",
+		"wxt": "0.21.5"
 	}
 }

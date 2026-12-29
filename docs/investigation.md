@@ -2,7 +2,7 @@
 
 - 対象Issue: [listflow#8](https://github.com/harry2480/listflow/issues/8)
 - 調査日: 2026-12-29（以下のURLの確認日もすべて同日）
-- 状態: ユーザーの承認待ち
+- 状態: 承認済み（6章の案Aを採用。経緯は listflow#8 を参照）
 
 ## 1. 結論
 
@@ -238,3 +238,21 @@ React版と同じファイルに、CodeMirror系のエディタ操作と、`mark
 - [R8] [Chromiumのinsert_commands.cc](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/core/editing/commands/insert_commands.cc)
 - [R9] [UI Events（W3C）](https://w3c.github.io/uievents/)
 - [R10] [IME-safe enter-to-submit（Chrome for Developers）](https://developer.chrome.com/docs/modern-web-guidance/guides/forms/ime-safe-enter-submit)
+
+## 10. 最低対応Chromiumバージョンと依存ライブラリ
+
+### 最低対応バージョン: Chromium 120
+
+manifestの `minimum_chrome_version` とビルドの出力対象（`wxt.config.ts`）の両方に設定している。
+
+| 根拠 | 内容 |
+|---|---|
+| 技術的な下限 | Manifest V3に必要なのはChrome 88以降。ListFlowが使うブラウザAPIは `execCommand`、キーボード・compositionイベント、`<textarea>` の選択範囲だけで、いずれもこれより古くからある |
+| 実際に確かめた下限 | Chrome for Testing 120.0.6099.109で、Manifest V3の拡張機能がContent Scriptを `document_start` で実行できることを確認した（2026-12-29） |
+| 120に決めた理由 | 2023年12月の公開から約3年たっており、これより古い版を使う利用者は少ないと見込まれる。確かめていない版を対応とは書けないため、確認した版を下限とする |
+
+### 依存ライブラリ
+
+- 実行時の依存ライブラリはない。`package.json` には開発用の依存だけを置く。
+- バージョンは範囲指定を使わず完全に固定し、`pnpm-lock.yaml` も管理する。更新はDependabotのPRで行う。
+- 主なものは、WXT 0.21.5、TypeScript 7.1.2、Vitest 5.1.2、Biome 2.6.12（2026-12-29時点の最新版）。
