@@ -6,6 +6,18 @@ import type { EditorState } from '../core/types';
  */
 const MAX_CHANGED_LINES = 1000;
 
+/** Undo後の選択範囲を直すために覚えておく編集の数（入力欄ごと） */
+const MAX_REMEMBERED_EDITS = 100;
+
+/** 編集前の状態を見分けて戻すための位置。本文は持たない */
+interface EditTrace {
+	length: number;
+	changed: readonly [start: number, end: number];
+	selection: Parameters<HTMLTextAreaElement['setSelectionRange']>;
+}
+
+const traces = new WeakMap<HTMLTextAreaElement, EditTrace[]>();
+
 export function readState(textarea: HTMLTextAreaElement): EditorState {
 	return {
 		text: textarea.value,
@@ -57,8 +69,32 @@ export function applyEdit(
 	// ページ側の処理で内容がさらに変わった場合、計算した選択範囲は使えない
 	if (textarea.value === after.text) {
 		textarea.setSelectionRange(after.selectionStart, after.selectionEnd, selectionDirection);
+		const edits = traces.get(textarea) ?? [];
+		edits.push({
+			length: before.text.length,
+			changed: [start, end],
+			selection: [before.selectionStart, before.selectionEnd, selectionDirection],
+		});
+		traces.set(textarea, edits.slice(-MAX_REMEMBERED_EDITS));
 	}
 	return true;
+}
+
+/**
+ * ListFlowの編集がUndoされた直後に、選択範囲を編集前の位置へ戻す。
+ *
+ * ブラウザは、置き換えのために選択した範囲をUndo後も選択したままにする。
+ * そのまま文字を打つと本文が上書きされるため、利用者が編集前に置いていた位置に直す。
+ */
+export function restoreSelectionAfterUndo(textarea: HTMLTextAreaElement): void {
+	const { selectionStart, selectionEnd, textLength } = textarea;
+	const edit = traces
+		.get(textarea)
+		?.findLast(
+			({ length, changed: [start, end] }) =>
+				length === textLength && start === selectionStart && end === selectionEnd,
+		);
+	if (edit) textarea.setSelectionRange(...edit.selection);
 }
 
 function isSameState(a: EditorState, b: EditorState): boolean {

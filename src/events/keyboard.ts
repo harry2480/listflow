@@ -1,5 +1,5 @@
 import { findEditor, isShowingSuggestions } from '../adapters/github-editor';
-import { applyEdit, readState } from '../adapters/textarea';
+import { applyEdit, readState, restoreSelectionAfterUndo } from '../adapters/textarea';
 import { edit } from '../core/engine';
 import type { EditOperation } from '../core/types';
 import { trackComposition } from './composition';
@@ -22,6 +22,16 @@ export function startKeyboardAssist(target: Window, signal: AbortSignal): void {
 			// 編集できたときだけ、標準動作とページ側の処理を止める
 			event.preventDefault();
 			event.stopImmediatePropagation();
+		},
+		{ capture: true, signal },
+	);
+
+	target.addEventListener(
+		'input',
+		(event) => {
+			if ((event as InputEvent).inputType !== 'historyUndo') return;
+			const editor = findEditor(event.target);
+			if (editor) restoreSelectionAfterUndo(editor);
 		},
 		{ capture: true, signal },
 	);

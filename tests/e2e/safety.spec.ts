@@ -63,10 +63,28 @@ for (const kind of KINDS) {
 				expect(await editor.press(key)).toBe(after);
 				await page.keyboard.press('ControlOrMeta+z');
 				await expect(field).toHaveValue(text(before));
+				// 置き換えた範囲が選択されたまま残ると、次の入力で本文が消える
+				expect(await editor.read()).toBe(before);
 				await page.keyboard.press('ControlOrMeta+Shift+z');
 				await expect(field).toHaveValue(text(after));
 			});
 		}
+
+		test('続けてUndoしても、選択範囲を戻して入力を続けられる', async ({ page }) => {
+			const editor = new Editor(page, `#${kind}`);
+			await editor.set('1. a\n2. b\n3. c|\n4. d');
+			await editor.press('Tab', 'Shift+Tab', 'Tab');
+			expect(await editor.press('ControlOrMeta+z')).toBe('1. a\n2. b\n3. c|\n4. d');
+			expect(await editor.press('ControlOrMeta+z')).toBe('1. a\n2. b\n   1. c|\n3. d');
+			expect(await editor.press('ControlOrMeta+z', 'x')).toBe('1. a\n2. b\n3. cx|\n4. d');
+		});
+
+		test('利用者が選んで置き換えた文字のUndoは、標準のまま選択に戻る', async ({ page }) => {
+			const editor = new Editor(page, `#${kind}`);
+			await editor.set('1. a\n2. ⟦bc⟧');
+			await editor.press('x');
+			expect(await editor.press('ControlOrMeta+z')).toBe('1. a\n2. ⟦bc⟧');
+		});
 
 		test('直前に入力した文字は、編集とは別に取り消される', async ({ page }) => {
 			const field = page.locator(`#${kind}`);

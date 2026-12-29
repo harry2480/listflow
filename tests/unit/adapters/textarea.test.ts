@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyEdit, readState } from '../../../src/adapters/textarea';
+import { applyEdit, readState, restoreSelectionAfterUndo } from '../../../src/adapters/textarea';
 import { execCommand } from '../../fixtures/exec-command';
 
 let textarea: HTMLTextAreaElement;
@@ -132,4 +132,33 @@ it('ページ側がさらに内容を変えた場合は、選択範囲を上書�
 	);
 	expect(textarea.value).toBe('page');
 	expect(textarea.selectionStart).toBe(4);
+});
+
+describe('Undo後の選択範囲', () => {
+	const after = { text: '1. a\n   1. b', selectionStart: 12, selectionEnd: 12 };
+
+	it('編集前の状態に戻ったら、編集前の選択範囲にする', () => {
+		const before = setup('1. a\n2. b', 9);
+		applyEdit(textarea, before, after);
+		textarea.value = before.text;
+		textarea.setSelectionRange(5, 6);
+		restoreSelectionAfterUndo(textarea);
+		expect(readState(textarea)).toEqual(before);
+	});
+
+	it.each([
+		['選択範囲が違う', '1. a\n2. b', 5, 7],
+		['長さが違う', '1. a\n2. bc', 5, 6],
+	])('%s場合は何もしない', (_, text, start, end) => {
+		applyEdit(textarea, setup('1. a\n2. b', 9), after);
+		const state = setup(text, start, end);
+		restoreSelectionAfterUndo(textarea);
+		expect(readState(textarea)).toEqual(state);
+	});
+
+	it('編集していない入力欄では何もしない', () => {
+		const state = setup('1. a', 1, 2);
+		restoreSelectionAfterUndo(textarea);
+		expect(readState(textarea)).toEqual(state);
+	});
 });
