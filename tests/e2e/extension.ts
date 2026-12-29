@@ -3,7 +3,7 @@ import { type BrowserContext, test as base, chromium, type Page } from '@playwri
 import { PAGE_HTML } from '../fixtures/page';
 
 /** 検証する拡張機能。配布用ZIPを展開したものなど、別の場所は LISTFLOW_EXTENSION で指定する */
-const EXTENSION = resolve(process.env.LISTFLOW_EXTENSION ?? '.output/chrome-mv3');
+export const EXTENSION = resolve(process.env.LISTFLOW_EXTENSION ?? '.output/chrome-mv3');
 export const URL = 'https://github.com/owner/repo/issues/new';
 
 export class Editor {

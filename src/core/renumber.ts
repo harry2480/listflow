@@ -60,9 +60,10 @@ function affectedLists(
 	{ moved, adopted }: MovedItems,
 ): Set<ListItem[]> {
 	const lines = new Set([...moved, ...adopted]);
-	for (const item of before.items) {
-		if (moved.has(item.line)) for (const sibling of item.list) lines.add(sibling.line);
-	}
+	const sources = new Set(
+		before.items.filter((item) => moved.has(item.line)).map((item) => item.list),
+	);
+	for (const list of sources) for (const item of list) lines.add(item.line);
 	const lists = new Set<ListItem[]>();
 	for (const item of after.items) {
 		if (lines.has(item.line) && item.type === '.') lists.add(item.list);
@@ -76,18 +77,17 @@ function styleOf(
 	moved: ReadonlySet<number>,
 	originals: ReadonlyMap<number, ListItem>,
 ): Style {
-	const styles = new Set<Style>();
+	const sources = new Set<ListItem[]>();
 	for (const item of list) {
 		const original = originals.get(item.line);
-		if (!original || moved.has(item.line) || original.list.length < 2) continue;
-		const start = original.list[0]?.number ?? 0;
-		if (original.list.every(({ number }, index) => number === start + index)) {
-			styles.add('sequential');
-		} else if (original.list.every(({ number }) => number === start)) {
-			styles.add('repeated');
-		} else {
-			styles.add('irregular');
-		}
+		if (original && !moved.has(item.line) && original.list.length > 1) sources.add(original.list);
+	}
+	const styles = new Set<Style>();
+	for (const source of sources) {
+		const start = source[0]?.number ?? 0;
+		if (source.every(({ number }, index) => number === start + index)) styles.add('sequential');
+		else if (source.every(({ number }) => number === start)) styles.add('repeated');
+		else styles.add('irregular');
 	}
 	// 書き方の違うリストが合わさった場合は、どちらに合わせるか決められない
 	if (styles.size > 1) return 'irregular';

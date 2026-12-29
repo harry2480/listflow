@@ -1,5 +1,11 @@
 import type { EditorState } from '../core/types';
 
+/**
+ * 1回の編集で書き換える行数の上限。Chromiumの `insertText` は行数に応じて遅くなり、
+ * 数千行では画面が長時間固まるため、超える場合は編集しない（測定結果は docs/性能.md）
+ */
+const MAX_CHANGED_LINES = 1000;
+
 export function readState(textarea: HTMLTextAreaElement): EditorState {
 	return {
 		text: textarea.value,
@@ -35,6 +41,7 @@ export function applyEdit(
 	}
 
 	const { start, end, insert } = changedRange(before.text, after.text);
+	if (insert.split('\n').length > MAX_CHANGED_LINES) return false;
 	try {
 		textarea.setSelectionRange(start, end);
 		if (insert === '') document.execCommand('delete');

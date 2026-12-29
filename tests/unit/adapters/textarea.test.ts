@@ -99,6 +99,18 @@ describe('反映しない場合', () => {
 		expect(command).not.toHaveBeenCalled();
 	});
 
+	it('書き換える行数が多すぎて、画面が固まるおそれがある', () => {
+		const before = setup('a', 1);
+		const edited = (lines: number) => ({
+			text: `a${'\n'.repeat(lines - 1)}`,
+			selectionStart: 0,
+			selectionEnd: 0,
+		});
+		expect(applyEdit(textarea, before, edited(1001))).toBe(false);
+		expect(command).not.toHaveBeenCalled();
+		expect(applyEdit(textarea, before, edited(1000))).toBe(true);
+	});
+
 	it.each([
 		{ text: '+ a\n+ ', selectionStart: 7, selectionEnd: 7 },
 		{ text: '+ a\n+ ', selectionStart: 2, selectionEnd: 1 },
