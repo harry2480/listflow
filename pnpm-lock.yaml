@@ -12,7 +12,7 @@ importers:
         specifier: 2.6.12
         version: 2.6.12
       '@types/node':
-        specifier: ^22.20.8
+        specifier: 22.20.8
         version: 22.20.8
       '@vitest/coverage-v8':
         specifier: 5.1.2
