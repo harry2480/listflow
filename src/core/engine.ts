@@ -1,3 +1,4 @@
+import { backspace } from './backspace';
 import { enter } from './enter';
 import type { EditOperation, EditorState, EditResult } from './types';
 
@@ -8,6 +9,8 @@ export function edit(state: EditorState, operation: EditOperation): EditResult {
 	switch (operation) {
 		case 'enter':
 			return enter(state);
+		case 'backspace':
+			return backspace(state);
 		default:
 			return null;
 	}
