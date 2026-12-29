@@ -1,6 +1,6 @@
 # ListFlow 開発の指針
 
-GitHubのMarkdown入力欄に、標準にないリスト編集操作だけを補うChromium向け拡張機能（Manifest V3、WXT + TypeScript）。詳細は [AGENTS.md](../AGENTS.md) を参照。
+GitHubのMarkdown入力欄で、リストの継続と階層の編集だけを扱うChromium向け拡張機能（Manifest V3、WXT + TypeScript）。詳細は [AGENTS.md](../AGENTS.md) を参照。
 
 - 応答、コメント、コミット、PRは日本語で書く
 - 3層構成を守る
